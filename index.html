@@ -1,0 +1,1689 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
+    <meta name="theme-color" content="#000000">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <meta name="apple-mobile-web-app-title" content="ChronoPocket">
+    <title>ChronoPocket OS — PDA Monochrome 1996</title>
+
+    <!-- Manifest & Icônes PWA -->
+    <link rel="manifest" href="./manifest.json">
+    <link rel="icon" type="image/svg+xml" href="./icon.svg">
+    <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+    <link rel="apple-touch-icon" href="./icon-192.png">
+
+    <!-- Polices Retro PDA Pixel / Monospace -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+
+    <!-- Icônes Phosphor -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <style>
+        :root {
+            --lcd-bg: #ffffff;
+            --lcd-fg: #000000;
+            --lcd-pattern: radial-gradient(#000000 1px, transparent 1px);
+            --font-scale: 1;
+        }
+
+        body.dark-mode {
+            --lcd-bg: #000000;
+            --lcd-fg: #ffffff;
+            --lcd-pattern: radial-gradient(#ffffff 1px, transparent 1px);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            border-radius: 0 !important;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            height: 100dvh;
+            overflow: hidden;
+        }
+
+        body {
+            font-family: 'Space Mono', 'Courier New', monospace;
+            background-color: var(--lcd-bg);
+            color: var(--lcd-fg);
+            display: flex;
+            flex-direction: column;
+            font-size: calc(14px * var(--font-scale));
+            line-height: 1.45;
+            border: 3px solid var(--lcd-fg);
+            padding-top: env(safe-area-inset-top, 0px);
+            padding-bottom: env(safe-area-inset-bottom, 0px);
+        }
+
+        .font-pixel {
+            font-family: 'Silkscreen', monospace;
+            letter-spacing: -0.02em;
+        }
+
+        button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+            outline: 2px dashed var(--lcd-fg);
+            outline-offset: 2px;
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: var(--lcd-bg);
+            border-left: 1px solid var(--lcd-fg);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--lcd-fg);
+        }
+
+        /* --- BARRE SUPÉRIEURE PALM OS --- */
+        .pda-sysbar {
+            background-color: var(--lcd-fg);
+            color: var(--lcd-bg);
+            height: 32px;
+            padding: 0 8px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-family: 'Silkscreen', monospace;
+            font-size: 0.75em;
+            flex-shrink: 0;
+            border-bottom: 2px solid var(--lcd-fg);
+            user-select: none;
+        }
+
+        .pda-sys-left, .pda-sys-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            white-space: nowrap;
+        }
+
+        .battery-icon {
+            display: inline-flex;
+            align-items: center;
+            border: 1.5px solid var(--lcd-bg);
+            padding: 1px;
+            width: 22px;
+            height: 11px;
+            position: relative;
+        }
+        .battery-icon::after {
+            content: '';
+            position: absolute;
+            right: -4px;
+            top: 2px;
+            width: 2px;
+            height: 4px;
+            background: var(--lcd-bg);
+        }
+        .battery-fill {
+            background: var(--lcd-bg);
+            width: 85%;
+            height: 100%;
+        }
+
+        /* --- LAYOUT PRINCIPAL --- */
+        .pda-body {
+            flex: 1;
+            display: flex;
+            min-height: 0;
+            min-width: 0;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* --- LANCEUR D'APPLICATIONS (SIDEBAR PDA) --- */
+        #sidebar {
+            width: 235px;
+            background-color: var(--lcd-bg);
+            border-right: 2px solid var(--lcd-fg);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            flex-shrink: 0;
+            z-index: 40;
+            overflow-y: auto;
+        }
+
+        @media (max-width: 768px) {
+            #sidebar {
+                position: fixed;
+                top: calc(32px + env(safe-area-inset-top, 0px));
+                bottom: env(safe-area-inset-bottom, 0px);
+                left: 0;
+                width: 250px;
+                max-width: 82vw;
+                transform: translateX(-105%);
+                transition: transform 0.15s steps(4);
+                box-shadow: 6px 0 0 var(--lcd-fg);
+            }
+            #sidebar.open {
+                transform: translateX(0);
+            }
+        }
+
+        .pda-brand-box {
+            padding: 10px 12px;
+            border-bottom: 2px solid var(--lcd-fg);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background-image: var(--lcd-pattern);
+            background-size: 4px 4px;
+        }
+
+        .pda-brand-tag {
+            background: var(--lcd-bg);
+            border: 2px solid var(--lcd-fg);
+            padding: 3px 8px;
+            font-family: 'Silkscreen', monospace;
+            font-weight: 700;
+            font-size: 0.85em;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .nav-section {
+            padding: 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .nav-label {
+            font-family: 'Silkscreen', monospace;
+            font-size: 0.72em;
+            padding: 4px 6px;
+            border-bottom: 1px dashed var(--lcd-fg);
+            margin-bottom: 2px;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 9px;
+            border: 2px solid var(--lcd-fg);
+            background: var(--lcd-bg);
+            color: var(--lcd-fg);
+            font-family: 'Space Mono', monospace;
+            font-size: 0.88em;
+            font-weight: 700;
+            cursor: pointer;
+            text-align: left;
+            width: 100%;
+            box-shadow: 2px 2px 0 var(--lcd-fg);
+        }
+
+        .nav-item:active {
+            transform: translate(2px, 2px);
+            box-shadow: none;
+        }
+
+        .nav-item.active {
+            background-color: var(--lcd-fg);
+            color: var(--lcd-bg);
+        }
+
+        .nav-item-left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+        }
+
+        .nav-count {
+            font-family: 'Silkscreen', monospace;
+            font-size: 0.78em;
+            padding: 1px 5px;
+            border: 1.5px solid currentColor;
+            flex-shrink: 0;
+        }
+
+        /* --- ZONE ÉCRAN ACTIF (FLEX COLUMN RESPONSIVE) --- */
+        #main-wrapper {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            min-height: 0;
+            background-color: var(--lcd-bg);
+            overflow: hidden;
+        }
+
+        .topbar {
+            min-height: 44px;
+            padding: 4px 8px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 2px solid var(--lcd-fg);
+            flex-shrink: 0;
+            gap: 6px;
+        }
+
+        .topbar-left {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            min-width: 0;
+            flex: 1;
+        }
+
+        .menu-toggle {
+            display: none;
+            background: var(--lcd-bg);
+            border: 2px solid var(--lcd-fg);
+            color: var(--lcd-fg);
+            padding: 5px 8px;
+            font-family: 'Silkscreen', monospace;
+            font-size: 0.78em;
+            cursor: pointer;
+            box-shadow: 2px 2px 0 var(--lcd-fg);
+            flex-shrink: 0;
+        }
+
+        @media (max-width: 768px) {
+            .menu-toggle {
+                display: inline-flex;
+                align-items: center;
+                gap: 4px;
+            }
+        }
+
+        .app-tab-title {
+            background: var(--lcd-fg);
+            color: var(--lcd-bg);
+            padding: 4px 8px;
+            font-family: 'Silkscreen', monospace;
+            font-size: 0.78em;
+            font-weight: 700;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            min-width: 0;
+        }
+
+        .topbar-actions {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            flex-shrink: 0;
+        }
+
+        /* Boutons PDA matériels */
+        .pda-btn {
+            background: var(--lcd-bg);
+            color: var(--lcd-fg);
+            border: 2px solid var(--lcd-fg);
+            padding: 5px 8px;
+            font-family: 'Silkscreen', monospace;
+            font-size: 0.75em;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            box-shadow: 2px 2px 0 var(--lcd-fg);
+            white-space: nowrap;
+            min-height: 32px;
+        }
+
+        .pda-btn:active {
+            transform: translate(2px, 2px);
+            box-shadow: none;
+        }
+
+        .pda-btn.inverted, .pda-btn.active-tts {
+            background: var(--lcd-fg);
+            color: var(--lcd-bg);
+        }
+
+        /* Zone scrollable LCD (s'adapte automatiquement au clavier mobile) */
+        #page-scroll {
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding: 12px 12px 20px;
+            display: flex;
+            justify-content: center;
+            min-height: 0;
+        }
+
+        .pda-screen {
+            width: 100%;
+            max-width: 760px;
+        }
+
+        /* En-tête de module PDA */
+        .page-header {
+            border: 2px solid var(--lcd-fg);
+            padding: 10px 12px;
+            margin-bottom: 14px;
+            box-shadow: 3px 3px 0 var(--lcd-fg);
+            background: var(--lcd-bg);
+        }
+
+        .page-title-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            border-bottom: 2px solid var(--lcd-fg);
+            padding-bottom: 5px;
+            margin-bottom: 5px;
+        }
+
+        .page-title {
+            font-family: 'Silkscreen', monospace;
+            font-size: 1.15em;
+            font-weight: 700;
+        }
+
+        .page-subtitle {
+            font-size: 0.88em;
+        }
+
+        /* Callout / Mémo système */
+        .pda-memo-box {
+            border: 2px solid var(--lcd-fg);
+            padding: 8px;
+            margin-bottom: 14px;
+            background-image: var(--lcd-pattern);
+            background-size: 6px 6px;
+        }
+
+        .pda-memo-inner {
+            background: var(--lcd-bg);
+            border: 1.5px solid var(--lcd-fg);
+            padding: 9px;
+        }
+
+        /* Onglets base de données */
+        .db-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            border-bottom: 2px solid var(--lcd-fg);
+            padding-bottom: 10px;
+            margin-bottom: 12px;
+        }
+
+        .db-views {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            overflow-x: auto;
+            max-width: 100%;
+            padding-bottom: 2px;
+        }
+
+        .view-tab {
+            background: var(--lcd-bg);
+            border: 2px solid var(--lcd-fg);
+            color: var(--lcd-fg);
+            padding: 4px 8px;
+            font-family: 'Silkscreen', monospace;
+            font-size: 0.72em;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .view-tab.active {
+            background: var(--lcd-fg);
+            color: var(--lcd-bg);
+        }
+
+        /* Lignes To-Do / Agenda style Palm */
+        .pda-row {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            padding: 9px;
+            border: 2px solid var(--lcd-fg);
+            margin-bottom: 8px;
+            background: var(--lcd-bg);
+            box-shadow: 3px 3px 0 var(--lcd-fg);
+        }
+
+        .pda-checkbox {
+            appearance: none;
+            -webkit-appearance: none;
+            width: 22px;
+            height: 22px;
+            border: 2px solid var(--lcd-fg);
+            background: var(--lcd-bg);
+            cursor: pointer;
+            flex-shrink: 0;
+            margin-top: 2px;
+            display: grid;
+            place-content: center;
+        }
+
+        .pda-checkbox:checked {
+            background: var(--lcd-fg);
+        }
+
+        .pda-checkbox:checked::before {
+            content: 'X';
+            color: var(--lcd-bg);
+            font-family: 'Silkscreen', monospace;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .pda-tag {
+            display: inline-block;
+            padding: 1px 5px;
+            border: 1.5px solid var(--lcd-fg);
+            font-family: 'Silkscreen', monospace;
+            font-size: 0.72em;
+            background: var(--lcd-bg);
+            color: var(--lcd-fg);
+        }
+
+        .pda-tag.solid {
+            background: var(--lcd-fg);
+            color: var(--lcd-bg);
+        }
+
+        /* Grille d'inventaire responsive mobile */
+        .pda-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+            gap: 10px;
+        }
+
+        .pda-card {
+            background: var(--lcd-bg);
+            border: 2px solid var(--lcd-fg);
+            padding: 10px;
+            box-shadow: 3px 3px 0 var(--lcd-fg);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .location-pill {
+            border-top: 2px dashed var(--lcd-fg);
+            padding-top: 8px;
+            font-size: 0.86em;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        /* Blocs Terminal / Assistant */
+        .ai-block {
+            padding: 9px 10px;
+            border: 2px solid var(--lcd-fg);
+            margin-bottom: 8px;
+            background: var(--lcd-bg);
+            box-shadow: 3px 3px 0 var(--lcd-fg);
+            word-break: break-word;
+        }
+
+        .ai-block.user {
+            border-style: dashed;
+            box-shadow: none;
+        }
+
+        /* Zone Graffiti / Commande intégrée au flux flex (ne masque jamais le contenu sur mobile) */
+        .graffiti-dock {
+            flex-shrink: 0;
+            background: var(--lcd-bg);
+            border-top: 2px solid var(--lcd-fg);
+            padding: 6px 8px 8px;
+            z-index: 25;
+        }
+
+        .graffiti-label {
+            font-family: 'Silkscreen', monospace;
+            font-size: 0.65em;
+            margin-bottom: 4px;
+            display: flex;
+            justify-content: space-between;
+            gap: 6px;
+        }
+
+        .command-box {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            border: 2px solid var(--lcd-fg);
+            padding: 3px;
+            background: var(--lcd-bg);
+        }
+
+        .command-input {
+            flex: 1;
+            border: none;
+            background: transparent;
+            color: var(--lcd-fg);
+            font-family: 'Space Mono', monospace;
+            font-size: 16px; /* Évite le zoom automatique sur iOS/Android */
+            padding: 4px 6px;
+            outline: none;
+            min-width: 0;
+        }
+
+        .mic-btn.listening {
+            background: var(--lcd-fg);
+            color: var(--lcd-bg);
+            animation: blink 0.6s steps(2) infinite;
+        }
+
+        @keyframes blink {
+            0% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        /* Modale PDA */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background-image: var(--lcd-pattern);
+            background-size: 4px 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 12px;
+            z-index: 50;
+        }
+
+        .modal-backdrop.hidden {
+            display: none;
+        }
+
+        .modal-dialog {
+            background: var(--lcd-bg);
+            color: var(--lcd-fg);
+            width: 100%;
+            max-width: 440px;
+            max-height: 88dvh;
+            overflow-y: auto;
+            border: 3px solid var(--lcd-fg);
+            box-shadow: 6px 6px 0 var(--lcd-fg);
+            padding: 14px;
+        }
+
+        .pda-input {
+            width: 100%;
+            padding: 7px 9px;
+            border: 2px solid var(--lcd-fg);
+            background: var(--lcd-bg);
+            color: var(--lcd-fg);
+            font-family: 'Space Mono', monospace;
+            font-size: 16px;
+            margin-top: 4px;
+        }
+
+        /* Toast PDA */
+        #toast {
+            position: fixed;
+            top: 40px;
+            right: 10px;
+            background: var(--lcd-fg);
+            color: var(--lcd-bg);
+            border: 2px solid var(--lcd-bg);
+            outline: 2px solid var(--lcd-fg);
+            padding: 5px 10px;
+            font-family: 'Silkscreen', monospace;
+            font-size: 0.74em;
+            z-index: 60;
+            display: none;
+        }
+
+        #toast.show {
+            display: block;
+        }
+
+        /* Voile mobile */
+        #sidebar-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background-image: var(--lcd-pattern);
+            background-size: 4px 4px;
+            z-index: 35;
+        }
+        #sidebar-overlay.open {
+            display: block;
+        }
+
+        /* Bandeau vocal actif */
+        #voice-banner {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--lcd-fg);
+            color: var(--lcd-bg);
+            padding: 5px 10px;
+            font-family: 'Silkscreen', monospace;
+            font-size: 0.74em;
+            border-bottom: 2px solid var(--lcd-bg);
+            flex-shrink: 0;
+        }
+        #voice-banner.active {
+            display: flex;
+        }
+
+        @media (max-width: 560px) {
+            .hide-mobile { display: none !important; }
+            .pda-sysbar { font-size: 0.68em; padding: 0 6px; }
+            .page-title { font-size: 1.02em; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- BARRE SYSTÈME PALM OS / PSION -->
+    <div class="pda-sysbar">
+        <div class="pda-sys-left">
+            <span>CHRONOPOCKET OS v3.2</span>
+            <span class="hide-mobile">| 2MB RAM</span>
+        </div>
+        <div class="pda-sys-right">
+            <span id="sys-date">SAM 12/12</span>
+            <span id="sidebar-clock">12:00</span>
+            <span class="battery-icon" title="Batterie 85%"><span class="battery-fill"></span></span>
+        </div>
+    </div>
+
+    <div id="sidebar-overlay" onclick="toggleSidebar(false)"></div>
+
+    <div class="pda-body">
+        <!-- LANCEUR D'APPLICATIONS PDA -->
+        <aside id="sidebar" aria-label="Lanceur d'applications PDA">
+            <div>
+                <div class="pda-brand-box">
+                    <span class="pda-brand-tag">
+                        <i class="ph-bold ph-cpu"></i> APPS
+                    </span>
+                    <button type="button" class="pda-btn" style="padding: 3px 7px;" onclick="openQuickSearch()" title="Recherche (Ctrl+K)">
+                        <i class="ph-bold ph-magnifying-glass"></i> FIND
+                    </button>
+                </div>
+
+                <div class="nav-section">
+                    <div class="nav-label">MODULES SYSTÈME</div>
+                    <button type="button" class="nav-item active" data-page="assistant" onclick="navigateTo('assistant')">
+                        <span class="nav-item-left">
+                            <i class="ph-bold ph-terminal-window"></i>
+                            <span>ASSISTANT</span>
+                        </span>
+                        <span class="nav-count">AI</span>
+                    </button>
+                    <button type="button" class="nav-item" data-page="planning" onclick="navigateTo('planning')">
+                        <span class="nav-item-left">
+                            <i class="ph-bold ph-calendar-blank"></i>
+                            <span>AGENDA</span>
+                        </span>
+                        <span id="nav-badge-tasks" class="nav-count">0</span>
+                    </button>
+                    <button type="button" class="nav-item" data-page="inventaire" onclick="navigateTo('inventaire')">
+                        <span class="nav-item-left">
+                            <i class="ph-bold ph-archive-box"></i>
+                            <span>AFFAIRES</span>
+                        </span>
+                        <span id="nav-badge-items" class="nav-count">0</span>
+                    </button>
+                    <button type="button" class="nav-item" data-page="notes" onclick="navigateTo('notes')">
+                        <span class="nav-item-left">
+                            <i class="ph-bold ph-note-pencil"></i>
+                            <span>MÉMO PAD</span>
+                        </span>
+                        <span class="nav-count">TXT</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Réglages matériels PDA -->
+            <div class="nav-section" style="border-top: 2px solid var(--lcd-fg);">
+                <div class="nav-label">PREFS ÉCRAN & SON</div>
+                <button type="button" class="nav-item" onclick="cycleFontSize()">
+                    <span class="nav-item-left">
+                        <i class="ph-bold ph-text-aa"></i>
+                        <span>POLICE</span>
+                    </span>
+                    <span id="sidebar-font-badge" class="nav-count">100%</span>
+                </button>
+                <button type="button" class="nav-item" onclick="toggleDarkMode()">
+                    <span class="nav-item-left">
+                        <i id="theme-icon" class="ph-bold ph-contrast"></i>
+                        <span id="theme-label">LCD INVERSÉ</span>
+                    </span>
+                </button>
+                <button type="button" class="nav-item" onclick="openVoiceSettings()">
+                    <span class="nav-item-left">
+                        <i class="ph-bold ph-sliders"></i>
+                        <span>AUDIO / VOIX</span>
+                    </span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- ÉCRAN PRINCIPAL -->
+        <div id="main-wrapper">
+            <header class="topbar">
+                <div class="topbar-left">
+                    <button type="button" class="menu-toggle" onclick="toggleSidebar(true)" aria-label="Menu Applications">
+                        <i class="ph-bold ph-squares-four"></i> APPS
+                    </button>
+                    <div class="app-tab-title" id="topbar-breadcrumb">
+                        [ASSISTANT]
+                    </div>
+                </div>
+
+                <div class="topbar-actions">
+                    <button type="button" id="tts-btn" class="pda-btn active-tts" onclick="toggleAutoSpeak()" title="Synthèse vocale">
+                        <i id="tts-icon" class="ph-bold ph-speaker-high"></i>
+                        <span class="hide-mobile">VOIX</span>
+                    </button>
+                    <button type="button" class="pda-btn" onclick="toggleDarkMode()" title="Inverser le contraste LCD">
+                        <i class="ph-bold ph-circle-half"></i>
+                        <span class="hide-mobile">LCD</span>
+                    </button>
+                    <button type="button" class="pda-btn" onclick="cycleFontSize()" title="Taille police">
+                        <span id="topbar-font-badge">100%</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Bandeau statut vocal -->
+            <div id="voice-banner" role="status" aria-live="polite">
+                <span id="voice-banner-text">>> ÉCOUTE MICRO EN COURS...</span>
+                <button type="button" class="pda-btn" style="padding: 1px 6px; font-size: 0.85em;" onclick="stopAllVoice()">[STOP]</button>
+            </div>
+
+            <!-- Contenu scrollable -->
+            <main id="page-scroll">
+                <div id="page-container" class="pda-screen"></div>
+            </main>
+
+            <!-- Zone Graffiti / Ligne de commande PDA -->
+            <div class="graffiti-dock">
+                <div class="graffiti-label">
+                    <span>ZONE GRAFFITI // SAISIE</span>
+                    <span class="hide-mobile">CMD: /RDV /OBJET /NOTE</span>
+                </div>
+                <form class="command-box" onsubmit="handleCommandSubmit(event)">
+                    <button type="button" id="mic-btn" class="pda-btn mic-btn" onclick="toggleSpeechRecognition()" aria-label="Dicter" title="Dictée vocale">
+                        <i id="mic-icon" class="ph-bold ph-microphone"></i>
+                    </button>
+                    <input 
+                        type="text" 
+                        id="command-input" 
+                        class="command-input" 
+                        autocomplete="off"
+                        placeholder="Ex: Où est mon passeport ? ou Rdv..."
+                        aria-label="Saisie commande PDA"
+                    >
+                    <button type="submit" class="pda-btn inverted" aria-label="Exécuter">
+                        EXEC ↵
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALE SYSTÈME PDA -->
+    <div id="modal-backdrop" class="modal-backdrop hidden" onclick="if(event.target===this) closeModal()">
+        <div id="modal-box" class="modal-dialog" role="dialog" aria-modal="true"></div>
+    </div>
+
+    <!-- TOAST SYSTÈME -->
+    <div id="toast" role="alert">OK</div>
+
+    <script>
+        // Enregistrement Service Worker PWA
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js').catch(() => {});
+            });
+        }
+
+        const STORAGE_KEY = 'chronopocket_pda90_v2';
+
+        function getTodayISO(offsetDays = 0) {
+            const d = new Date();
+            d.setDate(d.getDate() + offsetDays);
+            return d.toISOString().split('T')[0];
+        }
+
+        const DEFAULT_STATE = {
+            darkMode: false,
+            activePage: 'assistant',
+            fontScale: 1,
+            voice: {
+                autoSpeak: true,
+                voiceURI: '',
+                rate: 0.98,
+                pitch: 1.0
+            },
+            chatHistory: [
+                {
+                    sender: 'ai',
+                    time: '09:00',
+                    text: 'SYSTÈME PRÊT.\nPosez une question (« Où est mon passeport ? »), ajoutez un rendez-vous (« Rdv dentiste demain ») ou utilisez le menu APPS.'
+                }
+            ],
+            events: [
+                {
+                    id: 'ev-1',
+                    title: 'Rendez-vous Banque & Prêt Immobilier',
+                    date: getTodayISO(0),
+                    time: '14:30',
+                    done: false,
+                    linkedItem: 'Dossier Impôts & Revenus',
+                    notes: 'Apporter les 3 derniers bulletins de salaire.'
+                },
+                {
+                    id: 'ev-2',
+                    title: 'Récupérer colis point relais',
+                    date: getTodayISO(0),
+                    time: '17:45',
+                    done: false,
+                    linkedItem: '',
+                    notes: 'Code reçu par SMS.'
+                },
+                {
+                    id: 'ev-3',
+                    title: 'Contrôle technique voiture',
+                    date: getTodayISO(1),
+                    time: '09:15',
+                    done: false,
+                    linkedItem: 'Double clés voiture + Carte grise',
+                    notes: 'Centre Auto Nord.'
+                }
+            ],
+            items: [
+                {
+                    id: 'it-1',
+                    name: 'Passeport & Livret de famille',
+                    category: 'Papiers',
+                    location: 'Tiroir bureau gauche (fermé à clé)',
+                    notes: 'Pochette transparente avec photos.'
+                },
+                {
+                    id: 'it-2',
+                    name: 'Dossier Impôts & Revenus',
+                    category: 'Papiers',
+                    location: 'Classeur bleu — Étagère salon (2e niveau)',
+                    notes: 'Avis d’imposition.'
+                },
+                {
+                    id: 'it-3',
+                    name: 'Double clés voiture + Carte grise',
+                    category: 'Quotidien',
+                    location: 'Vide-poche entrée (boîte bois)',
+                    notes: 'Porte-clés cuir.'
+                },
+                {
+                    id: 'it-4',
+                    name: 'Disque dur SSD Sauvegarde',
+                    category: 'Électronique',
+                    location: 'Sacoche noire — Placard bureau',
+                    notes: 'Samsung T7 gris.'
+                },
+                {
+                    id: 'it-5',
+                    name: 'Perceuse sans fil & Forets',
+                    category: 'Maison',
+                    location: 'Étagère métallique garage — Boîte n°2',
+                    notes: 'Batterie chargée.'
+                }
+            ],
+            scratchpad: '* Vérifier date expiration passeport.\n* Appeler le garage avant vendredi.\n* Courses : café, piles AAA, enveloppes.'
+        };
+
+        let state = loadState();
+        let planningFilter = 'all';
+        let itemCategoryFilter = 'Toutes';
+        let itemSearch = '';
+
+        function loadState() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    return { ...DEFAULT_STATE, ...parsed, voice: { ...DEFAULT_STATE.voice, ...(parsed.voice || {}) } };
+                }
+            } catch (e) {}
+            return JSON.parse(JSON.stringify(DEFAULT_STATE));
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+                updateCounters();
+            } catch (e) {}
+        }
+
+        function escapeHTML(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        // --- SYNTHÈSE & RECONNAISSANCE VOCALE ---
+        let voices = [];
+        let recognition = null;
+        let isListening = false;
+
+        function initVoices() {
+            if (!('speechSynthesis' in window)) return;
+            const list = window.speechSynthesis.getVoices();
+            if (list.length) {
+                voices = list.sort((a, b) => (a.lang.startsWith('fr') ? -1 : 1));
+                if (!state.voice.voiceURI) {
+                    const fr = voices.find(v => v.lang.toLowerCase().startsWith('fr'));
+                    if (fr) state.voice.voiceURI = fr.voiceURI;
+                }
+            }
+        }
+        if ('speechSynthesis' in window) {
+            initVoices();
+            window.speechSynthesis.onvoiceschanged = initVoices;
+        }
+
+        function speak(raw, force = false) {
+            if (!('speechSynthesis' in window)) return;
+            if (!force && !state.voice.autoSpeak) return;
+            const clean = String(raw).replace(/[•*>\[\]]/g, ' ').replace(/\s+/g, ' ').trim();
+            if (!clean) return;
+
+            window.speechSynthesis.cancel();
+            const utt = new SpeechSynthesisUtterance(clean);
+            utt.lang = 'fr-FR';
+            const chosen = voices.find(v => v.voiceURI === state.voice.voiceURI) || voices.find(v => v.lang.startsWith('fr'));
+            if (chosen) utt.voice = chosen;
+            utt.rate = state.voice.rate || 0.98;
+            utt.pitch = state.voice.pitch || 1.0;
+
+            utt.onstart = () => setVoiceBanner(true, '>> SYNTHÈSE VOCALE ACTIVE...');
+            utt.onend = () => { if (!isListening) setVoiceBanner(false); };
+            utt.onerror = () => { if (!isListening) setVoiceBanner(false); };
+            window.speechSynthesis.speak(utt);
+        }
+
+        function stopAllVoice() {
+            if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+            if (recognition && isListening) {
+                try { recognition.stop(); } catch (e) {}
+            }
+            isListening = false;
+            document.getElementById('mic-btn').classList.remove('listening');
+            setVoiceBanner(false);
+        }
+
+        function setVoiceBanner(show, text = '') {
+            const banner = document.getElementById('voice-banner');
+            const label = document.getElementById('voice-banner-text');
+            if (show) {
+                label.textContent = text;
+                banner.classList.add('active');
+            } else {
+                banner.classList.remove('active');
+            }
+        }
+
+        function toggleAutoSpeak() {
+            state.voice.autoSpeak = !state.voice.autoSpeak;
+            if (!state.voice.autoSpeak && 'speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                setVoiceBanner(false);
+            }
+            saveState();
+            updateTTSButton();
+            toast(state.voice.autoSpeak ? 'AUDIO: ON' : 'AUDIO: MUTE');
+        }
+
+        function updateTTSButton() {
+            const btn = document.getElementById('tts-btn');
+            const icon = document.getElementById('tts-icon');
+            if (state.voice.autoSpeak) {
+                btn.className = 'pda-btn active-tts';
+                icon.className = 'ph-bold ph-speaker-high';
+            } else {
+                btn.className = 'pda-btn';
+                icon.className = 'ph-bold ph-speaker-slash';
+            }
+        }
+
+        function toggleSpeechRecognition() {
+            const API = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!API) {
+                toast('MICRO NON SUPPORTÉ');
+                return;
+            }
+            if (isListening) {
+                stopAllVoice();
+                return;
+            }
+            if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+
+            recognition = new API();
+            recognition.lang = 'fr-FR';
+            recognition.interimResults = true;
+            let finalStr = '';
+
+            recognition.onstart = () => {
+                isListening = true;
+                document.getElementById('mic-btn').classList.add('listening');
+                setVoiceBanner(true, '>> ÉCOUTE EN COURS...');
+            };
+
+            recognition.onresult = (e) => {
+                let interim = '';
+                for (let i = e.resultIndex; i < e.results.length; i++) {
+                    if (e.results[i].isFinal) finalStr += e.results[i][0].transcript;
+                    else interim += e.results[i][0].transcript;
+                }
+                const current = (finalStr || interim).trim();
+                if (current) {
+                    setVoiceBanner(true, '>> "' + current + '"');
+                    document.getElementById('command-input').value = current;
+                }
+            };
+
+            recognition.onerror = () => {
+                stopAllVoice();
+                toast('ERREUR MICROPHONE');
+            };
+
+            recognition.onend = () => {
+                isListening = false;
+                document.getElementById('mic-btn').classList.remove('listening');
+                setVoiceBanner(false);
+                const input = document.getElementById('command-input');
+                const cmd = (finalStr || input.value).trim();
+                if (cmd) {
+                    input.value = cmd;
+                    handleCommandSubmit(new Event('submit'));
+                }
+            };
+
+            recognition.start();
+        }
+
+        // --- THÈME LCD, TAILLE & NAVIGATION ---
+        function applyThemeAndScale() {
+            document.body.classList.toggle('dark-mode', state.darkMode);
+            document.getElementById('theme-label').textContent = state.darkMode ? 'LCD CLAIR' : 'LCD INVERSÉ';
+            document.querySelector('meta[name="theme-color"]').setAttribute('content', state.darkMode ? '#ffffff' : '#000000');
+
+            document.documentElement.style.setProperty('--font-scale', state.fontScale);
+            const pct = Math.round(state.fontScale * 100) + '%';
+            document.getElementById('sidebar-font-badge').textContent = pct;
+            document.getElementById('topbar-font-badge').textContent = pct;
+        }
+
+        function toggleDarkMode() {
+            state.darkMode = !state.darkMode;
+            saveState();
+            applyThemeAndScale();
+            toast(state.darkMode ? 'MODE: LCD INVERSÉ' : 'MODE: LCD CLAIR');
+        }
+
+        function cycleFontSize() {
+            const scales = [0.95, 1, 1.15];
+            const idx = scales.indexOf(state.fontScale);
+            state.fontScale = scales[(idx + 1) % scales.length];
+            saveState();
+            applyThemeAndScale();
+            toast('POLICE: ' + Math.round(state.fontScale * 100) + '%');
+        }
+
+        function toggleSidebar(open) {
+            document.getElementById('sidebar').classList.toggle('open', open);
+            document.getElementById('sidebar-overlay').classList.toggle('open', open);
+        }
+
+        function navigateTo(page) {
+            state.activePage = page;
+            saveState();
+            toggleSidebar(false);
+
+            document.querySelectorAll('.nav-item[data-page]').forEach(el => {
+                el.classList.toggle('active', el.dataset.page === page);
+            });
+
+            const titles = {
+                assistant: '[01. ASSISTANT AI]',
+                planning: '[02. AGENDA]',
+                inventaire: '[03. AFFAIRES]',
+                notes: '[04. MÉMO PAD]'
+            };
+
+            document.getElementById('topbar-breadcrumb').textContent = titles[page] || '[CHRONOPOCKET]';
+            renderPage();
+        }
+
+        function updateCounters() {
+            document.getElementById('nav-badge-tasks').textContent = state.events.filter(e => !e.done).length;
+            document.getElementById('nav-badge-items').textContent = state.items.length;
+        }
+
+        function updateClock() {
+            const now = new Date();
+            document.getElementById('sidebar-clock').textContent = now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+            const day = now.toLocaleDateString('fr-FR', { weekday: 'short' }).toUpperCase().replace('.', '');
+            const dm = now.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' });
+            document.getElementById('sys-date').textContent = day + ' ' + dm;
+        }
+
+        function toast(msg) {
+            const el = document.getElementById('toast');
+            el.textContent = '[ ' + msg + ' ]';
+            el.classList.add('show');
+            clearTimeout(window._toastT);
+            window._toastT = setTimeout(() => el.classList.remove('show'), 2400);
+        }
+
+        // --- RENDU DES ÉCRANS PDA ---
+        function renderPage() {
+            const container = document.getElementById('page-container');
+            if (state.activePage === 'assistant') renderAssistantPage(container);
+            else if (state.activePage === 'planning') renderPlanningPage(container);
+            else if (state.activePage === 'inventaire') renderInventairePage(container);
+            else if (state.activePage === 'notes') renderNotesPage(container);
+        }
+
+        function renderAssistantPage(container) {
+            let html = `
+                <div class="page-header">
+                    <div class="page-title-row">
+                        <h1 class="page-title">ASSISTANT AI</h1>
+                        <span class="pda-tag solid">ONLINE</span>
+                    </div>
+                    <p class="page-subtitle">Terminal de requête vocale et textuelle.</p>
+                </div>
+
+                <div class="pda-memo-box">
+                    <div class="pda-memo-inner">
+                        <div class="font-pixel" style="font-size: 0.74em; margin-bottom: 8px;">RACCOURCIS SYSTÈME :</div>
+                        <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+                            <button type="button" class="pda-btn" onclick="runAssistant('donne-moi le résumé du jour')">[RÉSUMÉ JOUR]</button>
+                            <button type="button" class="pda-btn" onclick="runAssistant('Où est mon passeport ?')">[PASSEPORT ?]</button>
+                            <button type="button" class="pda-btn" onclick="openEventModal()">[+ RDV]</button>
+                            <button type="button" class="pda-btn" onclick="openItemModal()">[+ OBJET]</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="display: flex; flex-direction: column; gap: 6px;">
+            `;
+
+            state.chatHistory.forEach((msg, idx) => {
+                const isAi = msg.sender === 'ai';
+                html += `
+                    <div class="ai-block ${isAi ? 'ai' : 'user'}">
+                        <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--lcd-fg); padding-bottom: 4px; margin-bottom: 6px; font-family: 'Silkscreen', monospace; font-size: 0.72em;">
+                            <span>${isAi ? '>> CHRONO-OS' : '>> VOUS'} @ ${escapeHTML(msg.time)}</span>
+                            ${isAi ? `<button type="button" class="pda-btn" style="padding: 1px 6px; min-height: 24px;" onclick="speak(state.chatHistory[${idx}].text, true)">LIRE</button>` : ''}
+                        </div>
+                        <div style="white-space: pre-wrap;">${escapeHTML(msg.text)}</div>
+                    </div>
+                `;
+            });
+
+            html += `
+                </div>
+                <div style="margin-top: 12px;">
+                    <button type="button" class="pda-btn" onclick="clearChat()">
+                        <i class="ph-bold ph-trash"></i> PURGER JOURNAL
+                    </button>
+                </div>
+            `;
+            container.innerHTML = html;
+            const scroller = document.getElementById('page-scroll');
+            scroller.scrollTop = scroller.scrollHeight;
+        }
+
+        function renderPlanningPage(container) {
+            const list = state.events.filter(ev => {
+                if (planningFilter === 'today') return ev.date === getTodayISO(0);
+                if (planningFilter === 'pending') return !ev.done;
+                return true;
+            });
+
+            let html = `
+                <div class="page-header">
+                    <div class="page-title-row">
+                        <h1 class="page-title">AGENDA & TO-DO</h1>
+                        <span class="pda-tag">${list.length} ENTRÉE(S)</span>
+                    </div>
+                    <p class="page-subtitle">Gestionnaire chronologique et liste de tâches.</p>
+                </div>
+
+                <div class="db-toolbar">
+                    <div class="db-views">
+                        <button type="button" class="view-tab ${planningFilter === 'all' ? 'active' : ''}" onclick="planningFilter='all'; renderPage();">TOUT</button>
+                        <button type="button" class="view-tab ${planningFilter === 'today' ? 'active' : ''}" onclick="planningFilter='today'; renderPage();">AUJOURD'HUI</button>
+                        <button type="button" class="view-tab ${planningFilter === 'pending' ? 'active' : ''}" onclick="planningFilter='pending'; renderPage();">À FAIRE</button>
+                    </div>
+                    <button type="button" class="pda-btn inverted" onclick="openEventModal()">
+                        + NOUVEAU
+                    </button>
+                </div>
+
+                <div>
+            `;
+
+            if (list.length === 0) {
+                html += `<div class="pda-memo-box"><div class="pda-memo-inner" style="text-align: center;">[ AUCUN ENREGISTREMENT ]</div></div>`;
+            } else {
+                list.forEach(ev => {
+                    const isToday = ev.date === getTodayISO(0);
+                    html += `
+                        <div class="pda-row" style="opacity: ${ev.done ? '0.6' : '1'};">
+                            <input type="checkbox" class="pda-checkbox" ${ev.done ? 'checked' : ''} onchange="toggleEvent('${ev.id}')" aria-label="Terminer ${escapeHTML(ev.title)}">
+                            <div style="flex: 1; min-width: 0;">
+                                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; justify-content: space-between;">
+                                    <span style="font-weight: 700; text-decoration: ${ev.done ? 'line-through' : 'none'};">${escapeHTML(ev.title)}</span>
+                                    <span class="pda-tag ${isToday ? 'solid' : ''}">${escapeHTML(ev.date)} ${escapeHTML(ev.time)}</span>
+                                </div>
+                                ${ev.linkedItem ? `<div style="margin-top: 6px;"><span class="pda-tag">OBJET: ${escapeHTML(ev.linkedItem)}</span></div>` : ''}
+                                ${ev.notes ? `<div style="font-size: 0.88em; margin-top: 5px; border-left: 2px solid var(--lcd-fg); padding-left: 8px;">${escapeHTML(ev.notes)}</div>` : ''}
+                            </div>
+                            <button type="button" class="pda-btn" style="padding: 3px 7px; min-height: 28px;" onclick="deleteEvent('${ev.id}')" aria-label="Supprimer">
+                                X
+                            </button>
+                        </div>
+                    `;
+                });
+            }
+
+            html += `</div>`;
+            container.innerHTML = html;
+        }
+
+        function renderInventairePage(container) {
+            const cats = ['Toutes', 'Papiers', 'Quotidien', 'Électronique', 'Maison'];
+            const items = state.items.filter(it => {
+                const okCat = itemCategoryFilter === 'Toutes' || it.category === itemCategoryFilter;
+                const okQ = !itemSearch || it.name.toLowerCase().includes(itemSearch.toLowerCase()) || it.location.toLowerCase().includes(itemSearch.toLowerCase());
+                return okCat && okQ;
+            });
+
+            let html = `
+                <div class="page-header">
+                    <div class="page-title-row">
+                        <h1 class="page-title">BASE AFFAIRES</h1>
+                        <span class="pda-tag">${items.length} FICHE(S)</span>
+                    </div>
+                    <p class="page-subtitle">Indexation physique des documents et matériels.</p>
+                </div>
+
+                <div class="db-toolbar">
+                    <div class="db-views">
+                        ${cats.map(c => `<button type="button" class="view-tab ${itemCategoryFilter === c ? 'active' : ''}" onclick="itemCategoryFilter='${c}'; renderPage();">${c.toUpperCase()}</button>`).join('')}
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 6px; width: 100%; max-width: 280px;">
+                        <input type="text" value="${escapeHTML(itemSearch)}" oninput="itemSearch=this.value; renderPage();" placeholder="FILTRER..." class="pda-input" style="margin: 0; padding: 4px 7px; flex: 1;">
+                        <button type="button" class="pda-btn inverted" onclick="openItemModal()">+ AJOUTER</button>
+                    </div>
+                </div>
+
+                <div class="pda-grid">
+            `;
+
+            if (items.length === 0) {
+                html += `<div class="pda-memo-box"><div class="pda-memo-inner">[ AUCUNE FICHE TROUVÉE ]</div></div>`;
+            } else {
+                items.forEach(it => {
+                    html += `
+                        <div class="pda-card">
+                            <div>
+                                <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 6px;">
+                                    <span style="font-weight: 700;">${escapeHTML(it.name)}</span>
+                                    <span class="pda-tag solid">${escapeHTML(it.category.toUpperCase())}</span>
+                                </div>
+                                ${it.notes ? `<p style="font-size: 0.86em; margin-bottom: 6px;">${escapeHTML(it.notes)}</p>` : ''}
+                            </div>
+                            <div class="location-pill">
+                                <span>LOC: <strong>${escapeHTML(it.location)}</strong></span>
+                                <button type="button" class="pda-btn" style="padding: 3px 6px; font-size: 0.72em; flex-shrink: 0;" onclick="openMoveModal('${it.id}')">DÉPLACER</button>
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+
+            html += `</div>`;
+            container.innerHTML = html;
+        }
+
+        function renderNotesPage(container) {
+            container.innerHTML = `
+                <div class="page-header">
+                    <div class="page-title-row">
+                        <h1 class="page-title">MÉMO PAD</h1>
+                        <span class="pda-tag">AUTO-SAVE</span>
+                    </div>
+                    <p class="page-subtitle">Bloc-notes brut à sauvegarde instantanée en mémoire.</p>
+                </div>
+                <div style="border: 2px solid var(--lcd-fg); padding: 10px; box-shadow: 4px 4px 0 var(--lcd-fg);">
+                    <textarea 
+                        oninput="state.scratchpad=this.value; saveState();" 
+                        placeholder="> Saisissez vos notes ici..." 
+                        style="width: 100%; min-height: 280px; border: none; background: transparent; color: var(--lcd-fg); font-family: 'Space Mono', monospace; font-size: 16px; line-height: 1.65; resize: vertical; outline: none;"
+                    >${escapeHTML(state.scratchpad || '')}</textarea>
+                </div>
+            `;
+        }
+
+        // --- LOGIQUE COMMANDES & ASSISTANT ---
+        function handleCommandSubmit(e) {
+            if (e && e.preventDefault) e.preventDefault();
+            const input = document.getElementById('command-input');
+            const text = input.value.trim();
+            if (!text) return;
+            input.value = '';
+
+            if (text.startsWith('/')) {
+                const cmd = text.toLowerCase();
+                if (cmd.includes('rdv') || cmd.includes('tache') || cmd.includes('agenda')) return openEventModal();
+                if (cmd.includes('objet') || cmd.includes('affaire')) return openItemModal();
+                if (cmd.includes('note')) return navigateTo('notes');
+                return openQuickSearch();
+            }
+
+            if (state.activePage !== 'assistant') navigateTo('assistant');
+            runAssistant(text);
+        }
+
+        function runAssistant(query) {
+            const time = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+            state.chatHistory.push({ sender: 'user', time, text: query });
+
+            const lower = query.toLowerCase();
+            let reply = '';
+
+            if (lower.includes('où') || lower.includes('ou ') || lower.includes('cherche') || lower.includes('trouve')) {
+                const words = lower.replace(/[?.,!]/g, ' ').split(/\s+/).filter(w => w.length > 3);
+                const found = state.items.find(it => words.some(w => it.name.toLowerCase().includes(w) || it.notes.toLowerCase().includes(w)));
+                if (found) {
+                    reply = '[FICHE TROUVÉE] : ' + found.name + '\nEMPLACEMENT : ' + found.location + (found.notes ? '\nNOTE : ' + found.notes : '');
+                } else {
+                    reply = '[AUCUNE CORRESPONDANCE] Objet absent de la base. Utilisez [+ OBJET] pour l\'enregistrer.';
+                }
+            } else if (lower.includes('rdv') || lower.includes('rendez-vous') || lower.includes('demain') || lower.includes('rappel')) {
+                const cleanTitle = query.replace(/rdv|rendez-vous|demain|aujourd'hui|rappel/gi, '').trim() || 'Nouveau rendez-vous';
+                const date = lower.includes('demain') ? getTodayISO(1) : getTodayISO(0);
+                state.events.push({
+                    id: 'ev-' + Date.now(),
+                    title: cleanTitle.charAt(0).toUpperCase() + cleanTitle.slice(1),
+                    date,
+                    time: '14:00',
+                    done: false,
+                    linkedItem: '',
+                    notes: 'Saisi via Terminal AI'
+                });
+                reply = '[AGENDA MIS À JOUR] Date: ' + date + ' — "' + cleanTitle + '".';
+            } else if (lower.includes('résumé') || lower.includes('resume') || lower.includes('programme')) {
+                const pending = state.events.filter(e => e.date === getTodayISO(0) && !e.done);
+                reply = '[RAPPORT SYSTÈME]\n- ' + pending.length + ' tâche(s) active(s) aujourd\'hui.\n- ' + state.items.length + ' objet(s) indexé(s) en mémoire.';
+            } else {
+                reply = 'COMMANDES VALIDES :\n- Localiser un objet (« Où est mon passeport ? »)\n- Créer un rappel (« Rdv médecin demain »)';
+            }
+
+            state.chatHistory.push({ sender: 'ai', time, text: reply });
+            saveState();
+            renderPage();
+            speak(reply);
+        }
+
+        function clearChat() {
+            state.chatHistory = [{
+                sender: 'ai',
+                time: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }),
+                text: 'JOURNAL PURGÉ.'
+            }];
+            saveState();
+            renderPage();
+        }
+
+        // --- ACTIONS TÂCHES & OBJETS ---
+        function toggleEvent(id) {
+            const ev = state.events.find(e => e.id === id);
+            if (ev) {
+                ev.done = !ev.done;
+                saveState();
+                renderPage();
+            }
+        }
+
+        function deleteEvent(id) {
+            state.events = state.events.filter(e => e.id !== id);
+            saveState();
+            renderPage();
+            toast('ENTRÉE SUPPRIMÉE');
+        }
+
+        // --- MODALES ---
+        function openModal(html) {
+            document.getElementById('modal-box').innerHTML = html;
+            document.getElementById('modal-backdrop').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('modal-backdrop').classList.add('hidden');
+        }
+
+        function openEventModal() {
+            openModal(`
+                <div class="font-pixel" style="font-size: 0.95em; border-bottom: 2px solid var(--lcd-fg); padding-bottom: 6px; margin-bottom: 12px;">[+ NOUVEAU RENDEZ-VOUS]</div>
+                <form onsubmit="submitEvent(event)" style="display: flex; flex-direction: column; gap: 10px;">
+                    <div>
+                        <label class="font-pixel" style="font-size: 0.72em;">TITRE</label>
+                        <input id="m-ev-title" required class="pda-input" placeholder="Ex: Dentiste, Banque...">
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                        <div>
+                            <label class="font-pixel" style="font-size: 0.72em;">DATE</label>
+                            <input id="m-ev-date" type="date" value="${getTodayISO(0)}" required class="pda-input">
+                        </div>
+                        <div>
+                            <label class="font-pixel" style="font-size: 0.72em;">HEURE</label>
+                            <input id="m-ev-time" type="time" value="10:00" required class="pda-input">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="font-pixel" style="font-size: 0.72em;">OBJET LIÉ (OPTIONNEL)</label>
+                        <input id="m-ev-item" class="pda-input" placeholder="Ex: Passeport, Dossier impôts">
+                    </div>
+                    <div>
+                        <label class="font-pixel" style="font-size: 0.72em;">NOTES</label>
+                        <input id="m-ev-notes" class="pda-input" placeholder="Détails...">
+                    </div>
+                    <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px;">
+                        <button type="button" class="pda-btn" onclick="closeModal()">ANNULER</button>
+                        <button type="submit" class="pda-btn inverted">VALIDER</button>
+                    </div>
+                </form>
+            `);
+        }
+
+        function submitEvent(e) {
+            e.preventDefault();
+            state.events.push({
+                id: 'ev-' + Date.now(),
+                title: document.getElementById('m-ev-title').value,
+                date: document.getElementById('m-ev-date').value,
+                time: document.getElementById('m-ev-time').value,
+                done: false,
+                linkedItem: document.getElementById('m-ev-item').value,
+                notes: document.getElementById('m-ev-notes').value
+            });
+            saveState();
+            closeModal();
+            navigateTo('planning');
+            toast('RDV ENREGISTRÉ');
+        }
+
+        function openItemModal() {
+            openModal(`
+                <div class="font-pixel" style="font-size: 0.95em; border-bottom: 2px solid var(--lcd-fg); padding-bottom: 6px; margin-bottom: 12px;">[+ NOUVELLE FICHE OBJET]</div>
+                <form onsubmit="submitItem(event)" style="display: flex; flex-direction: column; gap: 10px;">
+                    <div>
+                        <label class="font-pixel" style="font-size: 0.72em;">DÉSIGNATION</label>
+                        <input id="m-it-name" required class="pda-input" placeholder="Ex: Clés de cave, Passeport...">
+                    </div>
+                    <div>
+                        <label class="font-pixel" style="font-size: 0.72em;">CATÉGORIE</label>
+                        <select id="m-it-cat" class="pda-input">
+                            <option value="Papiers">Papiers</option>
+                            <option value="Quotidien">Quotidien</option>
+                            <option value="Électronique">Électronique</option>
+                            <option value="Maison">Maison</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="font-pixel" style="font-size: 0.72em;">EMPLACEMENT EXACT</label>
+                        <input id="m-it-loc" required class="pda-input" placeholder="Ex: Tiroir entrée, Étagère salon...">
+                    </div>
+                    <div>
+                        <label class="font-pixel" style="font-size: 0.72em;">NOTES</label>
+                        <input id="m-it-notes" class="pda-input" placeholder="Pochette bleue...">
+                    </div>
+                    <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px;">
+                        <button type="button" class="pda-btn" onclick="closeModal()">ANNULER</button>
+                        <button type="submit" class="pda-btn inverted">VALIDER</button>
+                    </div>
+                </form>
+            `);
+        }
+
+        function submitItem(e) {
+            e.preventDefault();
+            state.items.push({
+                id: 'it-' + Date.now(),
+                name: document.getElementById('m-it-name').value,
+                category: document.getElementById('m-it-cat').value,
+                location: document.getElementById('m-it-loc').value,
+                notes: document.getElementById('m-it-notes').value
+            });
+            saveState();
+            closeModal();
+            navigateTo('inventaire');
+            toast('FICHE CRÉÉE');
+        }
+
+        function openMoveModal(id) {
+            const it = state.items.find(i => i.id === id);
+            if (!it) return;
+            openModal(`
+                <div class="font-pixel" style="font-size: 0.95em; border-bottom: 2px solid var(--lcd-fg); padding-bottom: 6px; margin-bottom: 8px;">[DÉPLACER : ${escapeHTML(it.name)}]</div>
+                <p style="font-size: 0.88em; margin-bottom: 10px;">ACTUEL : ${escapeHTML(it.location)}</p>
+                <form onsubmit="submitMove(event, '${id}')" style="display: flex; flex-direction: column; gap: 10px;">
+                    <input id="m-new-loc" required class="pda-input" value="${escapeHTML(it.location)}" placeholder="Nouvel emplacement...">
+                    <div style="display: flex; justify-content: flex-end; gap: 8px;">
+                        <button type="button" class="pda-btn" onclick="closeModal()">ANNULER</button>
+                        <button type="submit" class="pda-btn inverted">METTRE À JOUR</button>
+                    </div>
+                </form>
+            `);
+        }
+
+        function submitMove(e, id) {
+            e.preventDefault();
+            const it = state.items.find(i => i.id === id);
+            if (it) {
+                it.location = document.getElementById('m-new-loc').value;
+                saveState();
+                closeModal();
+                renderPage();
+                toast('EMPLACEMENT MIS À JOUR');
+                speak('Nouvel emplacement enregistré pour ' + it.name);
+            }
+        }
+
+        function openQuickSearch() {
+            openModal(`
+                <div style="display: flex; align-items: center; gap: 8px; border-bottom: 2px solid var(--lcd-fg); padding-bottom: 8px; margin-bottom: 10px;">
+                    <span class="font-pixel">FIND:</span>
+                    <input id="qk-input" oninput="filterQuickSearch(this.value)" class="command-input" placeholder="RECHERCHE..." autofocus>
+                    <button type="button" class="pda-btn" style="padding: 2px 6px;" onclick="closeModal()">X</button>
+                </div>
+                <div id="qk-results" style="max-height: 240px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px;"></div>
+            `);
+            filterQuickSearch('');
+            setTimeout(() => document.getElementById('qk-input')?.focus(), 50);
+        }
+
+        function filterQuickSearch(q) {
+            const box = document.getElementById('qk-results');
+            if (!box) return;
+            const term = q.toLowerCase();
+            let html = '';
+
+            state.items.filter(i => i.name.toLowerCase().includes(term) || i.location.toLowerCase().includes(term)).forEach(it => {
+                html += `<button type="button" class="nav-item" onclick="closeModal(); navigateTo('inventaire');"><span>[OBJ] <strong>${escapeHTML(it.name)}</strong> -> ${escapeHTML(it.location)}</span></button>`;
+            });
+
+            state.events.filter(e => e.title.toLowerCase().includes(term)).forEach(ev => {
+                html += `<button type="button" class="nav-item" onclick="closeModal(); navigateTo('planning');"><span>[RDV] <strong>${escapeHTML(ev.title)}</strong> (${escapeHTML(ev.date)})</span></button>`;
+            });
+
+            box.innerHTML = html || `<p style="padding: 12px; text-align: center;">[ AUCUN RÉSULTAT ]</p>`;
+        }
+
+        function openVoiceSettings() {
+            const voiceOptions = voices.map(v => `<option value="${escapeHTML(v.voiceURI)}" ${v.voiceURI === state.voice.voiceURI ? 'selected' : ''}>${escapeHTML(v.name)} (${escapeHTML(v.lang)})</option>`).join('');
+            openModal(`
+                <div class="font-pixel" style="font-size: 0.95em; border-bottom: 2px solid var(--lcd-fg); padding-bottom: 6px; margin-bottom: 12px;">[PREFS AUDIO & VOIX]</div>
+                <div style="display: flex; flex-direction: column; gap: 12px;">
+                    <div>
+                        <label class="font-pixel" style="font-size: 0.72em;">SYNTHÉTISEUR VOCAL</label>
+                        <select class="pda-input" onchange="state.voice.voiceURI=this.value; saveState();">${voiceOptions || '<option>Voix système par défaut</option>'}</select>
+                    </div>
+                    <div>
+                        <label class="font-pixel" style="font-size: 0.72em;">DÉBIT (${state.voice.rate}x)</label>
+                        <input type="range" min="0.7" max="1.3" step="0.05" value="${state.voice.rate}" oninput="state.voice.rate=parseFloat(this.value); saveState();" style="width: 100%; margin-top: 6px; accent-color: var(--lcd-fg);">
+                    </div>
+                    <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 6px;">
+                        <button type="button" class="pda-btn" onclick="speak('Test du module vocal ChronoPocket.', true)">TEST AUDIO</button>
+                        <button type="button" class="pda-btn inverted" onclick="closeModal()">FERMER</button>
+                    </div>
+                </div>
+            `);
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+                e.preventDefault();
+                openQuickSearch();
+            }
+        });
+
+        // Initialisation
+        updateClock();
+        setInterval(updateClock, 15000);
+        applyThemeAndScale();
+        updateTTSButton();
+        updateCounters();
+        navigateTo(state.activePage);
+    </script>
+</body>
+</html>

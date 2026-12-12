@@ -1,0 +1,29 @@
+{
+  "name": "ChronoPocket OS v3.2 — PDA Monochrome",
+  "short_name": "ChronoPocket",
+  "description": "Assistant personnel numérique (PDA) monochrome style années 90 : agenda, inventaire, bloc-notes et assistant vocal.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#000000",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
